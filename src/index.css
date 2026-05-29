@@ -444,6 +444,14 @@ button:disabled{
   font-weight:700;
 }
 
+.toast-message{
+  position:fixed;
+  top:92px;
+  right:24px;
+  z-index:2000;
+  box-shadow:0 16px 36px rgba(15,23,42,0.16);
+}
+
 .dashboard-grid,
 .stats-grid,
 .category-grid,

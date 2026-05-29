@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useState } from "react"
 import { onAuthStateChanged } from "firebase/auth"
-import { onValue, push, ref, serverTimestamp } from "firebase/database"
-import { auth, database } from "../firebase"
+import { onValue, ref, serverTimestamp as databaseServerTimestamp, set } from "firebase/database"
+import { collection, doc, getDoc, onSnapshot, query, serverTimestamp as firestoreServerTimestamp, setDoc, where } from "firebase/firestore"
+import { auth, database, firestore } from "../firebase"
 import { LetterAvatar } from "../utils/avatars.jsx"
 import { createNotification } from "../utils/notifications"
 
@@ -21,8 +22,24 @@ function Tasks() {
   const [tasks, setTasks] = useState([])
   const [applications, setApplications] = useState([])
   const [feedback, setFeedback] = useState("")
+  const [applicantName, setApplicantName] = useState("")
 
   useEffect(() => onAuthStateChanged(auth, setCurrentUser), [])
+
+  useEffect(() => {
+    if (!currentUser) {
+      setApplicantName("")
+      return undefined
+    }
+
+    const profileRef = ref(database, `users/${currentUser.uid}`)
+    const unsubscribe = onValue(profileRef, (snapshot) => {
+      const profile = snapshot.val() || {}
+      setApplicantName(profile.fullName || profile.name || currentUser.displayName || currentUser.email || "A student")
+    })
+
+    return unsubscribe
+  }, [currentUser])
 
   useEffect(() => {
     const tasksRef = ref(database, "tasks")
@@ -41,10 +58,12 @@ function Tasks() {
       return undefined
     }
 
-    const applicationsRef = ref(database, "applications")
-    const unsubscribe = onValue(applicationsRef, (snapshot) => {
-      const data = snapshot.val() || {}
-      setApplications(Object.values(data).filter((app) => app.applicantId === currentUser.uid))
+    const applicationsQuery = query(
+      collection(firestore, "applications"),
+      where("applicantId", "==", currentUser.uid)
+    )
+    const unsubscribe = onSnapshot(applicationsQuery, (snapshot) => {
+      setApplications(snapshot.docs.map((applicationDoc) => ({ id: applicationDoc.id, ...applicationDoc.data() })))
     })
 
     return unsubscribe
@@ -76,21 +95,43 @@ function Tasks() {
       return
     }
 
-    await push(ref(database, "applications"), {
-      taskId: task.id,
+    const applicationId = `${currentUser.uid}_${task.id}`
+    const applicationRef = doc(firestore, "applications", applicationId)
+    const existingApplication = await getDoc(applicationRef)
+
+    if (existingApplication.exists()) {
+      setFeedback("You already applied to this task.")
+      return
+    }
+
+    const savedApplicantName = applicantName || currentUser.displayName || currentUser.email || "A student"
+    const firestoreApplication = {
       applicantId: currentUser.uid,
+      applicantName: savedApplicantName,
+      taskId: task.id,
+      taskTitle: task.title,
+      taskOwnerId: task.ownerId,
+      timestamp: firestoreServerTimestamp(),
+      status: "pending"
+    }
+    const databaseApplication = {
+      ...firestoreApplication,
       ownerId: task.ownerId,
-      status: "pending",
-      createdAt: serverTimestamp()
-    })
+      createdAt: databaseServerTimestamp(),
+      timestamp: databaseServerTimestamp()
+    }
+
+    await setDoc(applicationRef, firestoreApplication)
+    await set(ref(database, `applications/${applicationId}`), databaseApplication)
 
     await createNotification(task.ownerId, {
       type: "new_application",
       title: "New application",
-      message: `A student applied to ${task.title}.`
+      message: `${savedApplicantName} applied to your task`
     })
 
-    setFeedback("Application submitted.")
+    setApplications((currentApplications) => [...currentApplications, { taskId: task.id }])
+    setFeedback("Application sent successfully")
   }
 
   return (
@@ -102,7 +143,7 @@ function Tasks() {
       <div style={{ textAlign: "center", marginBottom: "48px" }}>
         <h1 style={{ fontSize: "60px", color: "#0F172A", marginBottom: "20px" }}>Browse Tasks</h1>
         <p style={{ fontSize: "22px", color: "#555" }}>Discover opportunities around campus</p>
-        {feedback && <p className="success-message">{feedback}</p>}
+        {feedback && <p className="success-message toast-message" role="status">{feedback}</p>}
       </div>
 
       <div style={{ display: "flex", justifyContent: "center", gap: "20px", flexWrap: "wrap", marginBottom: "48px" }}>
@@ -135,7 +176,7 @@ function Tasks() {
         margin: "auto"
       }}>
         {filteredTasks.map((task) => {
-          const alreadyApplied = appliedTaskIds.has(task.id)
+          const alreadyApplied = false
 
           return (
             <div className="campusaid-dashboard-card campusaid-glass-card" key={task.id} style={{
@@ -166,18 +207,18 @@ function Tasks() {
                 <button
                   className="campusaid-action-button"
                   onClick={() => applyToTask(task)}
-                  disabled={alreadyApplied || task.id.startsWith("demo-")}
+                  disabled={false}
                   style={{
                     padding: "14px 24px",
                     border: "none",
                     borderRadius: "16px",
-                    background: alreadyApplied || task.id.startsWith("demo-") ? "#94A3B8" : "#2563EB",
+                    background: alreadyApplied ? "#94A3B8" : "#2563EB",
                     color: "white",
                     fontWeight: "bold",
-                    cursor: alreadyApplied || task.id.startsWith("demo-") ? "not-allowed" : "pointer"
+                    cursor: alreadyApplied ? "not-allowed" : "pointer"
                   }}
                 >
-                  {alreadyApplied ? "Applied" : "Apply"}
+                  {alreadyApplied ? "Applied ✓" : "Apply"}
                 </button>
               </div>
             </div>

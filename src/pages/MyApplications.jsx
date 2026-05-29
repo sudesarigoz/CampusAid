@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useState } from "react"
 import { onAuthStateChanged } from "firebase/auth"
 import { onValue, push, ref, serverTimestamp } from "firebase/database"
-import { auth, database } from "../firebase"
+import { collection, onSnapshot, query, where } from "firebase/firestore"
+import { auth, database, firestore } from "../firebase"
 
 const statusStyles = {
   pending: { label: "Pending", color: "#92400E", bg: "#FEF3C7" },
@@ -20,14 +21,12 @@ function MyApplications() {
   useEffect(() => {
     if (!currentUser) return undefined
 
-    const applicationsRef = ref(database, "applications")
-    const unsubscribe = onValue(applicationsRef, (snapshot) => {
-      const data = snapshot.val() || {}
-      setApplications(
-        Object.entries(data)
-          .map(([id, app]) => ({ id, ...app }))
-          .filter((app) => app.applicantId === currentUser.uid)
-      )
+    const applicationsQuery = query(
+      collection(firestore, "applications"),
+      where("applicantId", "==", currentUser.uid)
+    )
+    const unsubscribe = onSnapshot(applicationsQuery, (snapshot) => {
+      setApplications(snapshot.docs.map((applicationDoc) => ({ id: applicationDoc.id, ...applicationDoc.data() })))
     })
 
     return unsubscribe
@@ -50,9 +49,10 @@ function MyApplications() {
   }, [applications, tasks])
 
   const rateUser = async (application, value) => {
-    if (!currentUser || !application.ownerId) return
+    const taskOwnerId = application.taskOwnerId || application.ownerId
+    if (!currentUser || !taskOwnerId) return
 
-    await push(ref(database, `ratings/${application.ownerId}`), {
+    await push(ref(database, `ratings/${taskOwnerId}`), {
       value,
       fromUserId: currentUser.uid,
       taskId: application.taskId,
@@ -82,7 +82,7 @@ function MyApplications() {
           return (
             <article key={application.id} className="campusaid-dashboard-card campusaid-glass-card task-card">
               <span className="status-pill" style={{ background: status.bg, color: status.color }}>{status.label}</span>
-              <h2>{application.task?.title || "Deleted task"}</h2>
+              <h2>{application.task?.title || application.taskTitle || "Deleted task"}</h2>
               <p>{application.task?.description || "This task is no longer available."}</p>
               <strong>Status: {status.label}</strong>
               {application.status === "accepted" && (
