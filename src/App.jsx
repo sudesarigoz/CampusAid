@@ -208,6 +208,7 @@ function App() {
         <Route path="/tasks" element={<Tasks />} />
         <Route path="/create-task" element={<CreateTask />} />
         <Route path="/mytasks" element={<MyTasks />} />
+        <Route path="/applications" element={<MyApplications />} />
         <Route path="/my-applications" element={<MyApplications />} />
         <Route path="/messages" element={<Messages />} />
         <Route path="/notifications" element={<Notifications />} />

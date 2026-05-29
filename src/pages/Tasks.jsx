@@ -6,11 +6,11 @@ import { LetterAvatar } from "../utils/avatars.jsx"
 import { createNotification } from "../utils/notifications"
 
 const demoTasks = [
-  { id: "demo-1", title: "Math Tutoring Needed", description: "Looking for help with calculus before midterms.", category: "Tutoring", budget: 300, location: "METU Library", ownerName: "Emily Johnson", ownerId: "demo-owner-1" },
-  { id: "demo-2", title: "Need Help Moving Dorm", description: "Need a student helper for moving boxes.", category: "Moving", budget: 500, location: "Dormitory Area", ownerName: "Michael Brown", ownerId: "demo-owner-2" },
-  { id: "demo-3", title: "Presentation Design", description: "Need clean slides for a class presentation.", category: "Design", budget: 250, location: "Online", ownerName: "Sarah Wilson", ownerId: "demo-owner-3" },
-  { id: "demo-4", title: "Python Homework Assistance", description: "Debugging help for Python assignment.", category: "Programming", budget: 400, location: "Computer Center", ownerName: "Daniel Smith", ownerId: "demo-owner-4" },
-  { id: "demo-5", title: "Need Guitar Lessons", description: "Beginner guitar practice on campus.", category: "Music", budget: 450, location: "Campus Cafe", ownerName: "Chris Evans", ownerId: "demo-owner-5" }
+  { id: "demo-1", title: "Math Tutoring Needed", description: "Looking for help with calculus before midterms.", category: "Tutoring", budget: 300, location: "METU Library", ownerName: "Eyüp Efe Karakoca", ownerId: "demo-owner-1" },
+  { id: "demo-2", title: "Need Help Moving Dorm", description: "Need a student helper for moving boxes.", category: "Moving", budget: 500, location: "Dormitory Area", ownerName: "Tosbik Gökmen", ownerId: "demo-owner-2" },
+  { id: "demo-3", title: "Presentation Design", description: "Need clean slides for a class presentation.", category: "Design", budget: 250, location: "Online", ownerName: "İsmet Loğoğlu", ownerId: "demo-owner-3" },
+  { id: "demo-4", title: "Python Homework Assistance", description: "Debugging help for Python assignment.", category: "Programming", budget: 400, location: "Computer Center", ownerName: "Semih Sarıgöz", ownerId: "demo-owner-4" },
+  { id: "demo-5", title: "Need Guitar Lessons", description: "Beginner guitar practice on campus.", category: "Music", budget: 450, location: "Campus Cafe", ownerName: "Emre Yargıç", ownerId: "demo-owner-5" }
 ]
 
 const categories = ["All", "Tutoring", "Programming", "Design", "Moving", "Music"]
